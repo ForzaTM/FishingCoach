@@ -210,9 +210,13 @@ Start here when resuming. Generic WoW: Forever addon know-how (for new addons to
 `E:\ClaudeWork\CLAUDE.md` (the "WoW: Forever addon playbook").
 
 ### Where things stand
-- **Released v1.1.1 on 2027-01-01** (pole bonus fix, issue #1): GitHub zips verified, CurseForge
-  upload succeeded but the file wasn't listed publicly yet. The CurseForge project IS approved and
-  public (162 downloads): https://www.curseforge.com/wow/addons/fishing-coach
+- **Released v1.2.0 on 2027-01-01** (in-game new-version notice via guild/group): GitHub zips
+  verified; CurseForge file was Under Review. v1.1.1 (pole bonus fix, issue #1) was approved there
+  within about 15 minutes. Public page: https://www.curseforge.com/wow/addons/fishing-coach
+- The version exchange hasn't been seen between two real players yet (dev copies don't take part).
+- CurseForge description edits: the editor is rich text even in Markdown mode. Filling the whole
+  text at once squashes it into one paragraph; replace single lines (triple-click, type) and check
+  before Save. Keep `docs/curseforge/description.md` in step.
 - Issue #1 was answered and left open, waiting for the player to confirm in game.
 - **Released v1.1.0 on 2026-11-17** (tag `v1.1.0`): GitHub release
   https://github.com/ForzaTM/FishingCoach/releases/tag/v1.1.0 (addon zip + Windows installer,
