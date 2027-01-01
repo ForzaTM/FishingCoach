@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 1.2.0 (2027-01-01)
 - New: Fishing Coach tells you when a newer version is out (chat line, window banner, minimap tooltip). It hears about it from guild and group members who have the newer version, and shares only its own version number with them. Switch it off with "Tell me about new versions" in Settings.
 - Fix: version numbers in the "updated" notice no longer show a double "v".
 
