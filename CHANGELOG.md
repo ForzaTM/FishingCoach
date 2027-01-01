@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 1.1.1 (2027-01-01)
 - Fix: the fishing pole's own bonus (e.g. +5 on the Strong Fishing Pole) is now counted in your effective skill when the game leaves it out (#1). This also corrects which spots count as fishable.
 
 ## 1.1.0 (2026-11-17)
