@@ -97,6 +97,12 @@ Slash: `/fcoach` or `/fishingcoach` with `show|guide|session|best|spots|tips|set
   opens the map with `OpenWorldMap` (never in combat). Positions: favourite 40x40 cell of your
   catches (`zoneStats[mapID].cells`, `Tracker.FavouriteSpot`), else approximate seed x/y (only for
   spots near a known landmark), else no X. All 15 seed mapIDs are confirmed used by Forever.
+- **Pole bonus** (`CompleteBonus` in Compat.lua, GitHub issue #1, 2027-01-01): `GetProfessionInfo`'s
+  modifier left out a Strong Fishing Pole's +5 (reported 75 with a +75 lure); Mastercraft's code notes
+  record a +25 pole that WAS included. So never add the pole blindly: it is added only when
+  (modifier - lure) < pole bonus. Pole and lure values come from the item/worn tooltips, with
+  Gear.lua and classic lure enchant IDs (263-266, unverified) as fallback. Known gap: fishing food
+  or gear worth at least the pole's bonus hides a missing pole. Not confirmed in the live client yet.
 - **Policy guard:** `tests/run.js` fails if addon code calls message/cast/binding/AH-action APIs.
 - **AH cut toggle:** only on the Settings tab and Options page (owner moved it off the Session tab).
 - **Loot:** `LOOT_READY` and `LOOT_OPENED` both fire; a `handled` flag dedupes per

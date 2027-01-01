@@ -74,20 +74,94 @@ function C.GetMapName(mapID)
     end
 end
 
+----------------------------------------------------------------------
+-- Fishing bonus. On WoW: Forever the modifier the game reports can leave out
+-- the pole's own "+Fishing" (GitHub issue #1: Strong Fishing Pole +5 with a
+-- +75 lure reported as 75), while for other poles it is included. So the pole
+-- is added only when the reported number is too small to contain it.
+----------------------------------------------------------------------
+-- Fallback only (locales where the tooltip can't be matched): classic lure enchants.
+local LURE_ENCHANTS = { [263] = 25, [264] = 50, [265] = 75, [266] = 100 }
+
+-- Sum of the "+N" on tooltip lines that mention Fishing ("Requires Fishing (10)" has no "+").
+local function SumFishingLines(data, fishName)
+    local sum = 0
+    if type(data) ~= "table" or type(data.lines) ~= "table" then return sum end
+    local want = fishName:lower()
+    for _, line in ipairs(data.lines) do
+        local text = line.leftText
+        if not C.IsSecret(text) and type(text) == "string" and text:lower():find(want, 1, true) then
+            sum = sum + (tonumber(text:match("%+%s*(%d+)")) or 0)
+        end
+    end
+    return sum
+end
+
+local function ReadTooltip(method, ...)
+    local f = C_TooltipInfo and C_TooltipInfo[method]
+    if not f then return nil end
+    local ok, data = pcall(f, ...)
+    return ok and data or nil
+end
+
+-- Temporary enchant (lure) on the main hand: active, ms left, enchant ID.
+-- GetWeaponEnchantInfo is deprecated since 12.1, so its replacement goes first.
+local function MainHandLure()
+    local slot = INVSLOT_MAINHAND or 16
+    if C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo then
+        local ok, info = pcall(C_PaperDollInfo.GetTemporaryEnchantmentInfo, slot)
+        if ok and type(info) == "table" then
+            return true, tonumber(info.remainingTimeMs) or 0,
+                info.enchantID or (GetWeaponEnchantInfo and select(4, GetWeaponEnchantInfo())) or nil
+        end
+    end
+    if GetWeaponEnchantInfo then
+        local has, ms, _, enchantID = GetWeaponEnchantInfo()
+        if has == true then return true, ms or 0, enchantID end
+    end
+    return false, 0, nil
+end
+
+-- The pole's own bonus and what is applied to it (lure, fishing line).
+local function PoleBonuses(poleID, fishName)
+    local own = SumFishingLines(ReadTooltip("GetItemByID", poleID), fishName)
+    local worn = SumFishingLines(ReadTooltip("GetInventoryItem", "player", INVSLOT_MAINHAND or 16), fishName)
+    local applied = own > 0 and worn - own or 0
+    if own == 0 then
+        for _, p in ipairs(ns.Gear.poles) do
+            if p.id == poleID then own = p.bonus end
+        end
+        applied = worn > own and worn - own or worn
+    end
+    if applied <= 0 then
+        local _, _, enchantID = MainHandLure()
+        applied = LURE_ENCHANTS[enchantID or 0] or 0
+    end
+    return own, applied
+end
+
+-- reported = the game's modifier. Returns the bonus including the pole.
+local function CompleteBonus(reported, fishName)
+    if not C.GetPoleState() then return reported end
+    local pole, applied = PoleBonuses(GetInventoryItemID("player", INVSLOT_MAINHAND or 16), fishName)
+    if pole > 0 and reported - applied < pole then return math.max(reported, applied) + pole end
+    return reported
+end
+
 -- Returns rank, maxRank, modifier (modifier = pole/lure/gear bonuses).
 function C.GetFishingSkill()
     if GetProfessions and GetProfessionInfo then
         local _, _, _, fishing = GetProfessions()
         if fishing then
-            local _, _, rank, maxRank, _, _, _, mod = GetProfessionInfo(fishing)
-            return rank or 0, maxRank or 0, mod or 0
+            local name, _, rank, maxRank, _, _, _, mod = GetProfessionInfo(fishing)
+            return rank or 0, maxRank or 0, CompleteBonus(mod or 0, name or "Fishing")
         end
     end
     if GetNumSkillLines and GetSkillLineInfo then
         local fishName = C.GetSpellName(7620) or "Fishing"
         for i = 1, GetNumSkillLines() do
             local name, _, _, rank, _, mod, maxRank = GetSkillLineInfo(i)
-            if name == fishName then return rank or 0, maxRank or 0, mod or 0 end
+            if name == fishName then return rank or 0, maxRank or 0, CompleteBonus(mod or 0, fishName) end
         end
     end
     return nil
@@ -110,10 +184,7 @@ function C.GetPoleState()
         hasPole = (classID == 2 and subClassID == poleSub)
     end
     local hasLure, expiresMs = false, 0
-    if hasPole and GetWeaponEnchantInfo then
-        local mh, exp = GetWeaponEnchantInfo()
-        hasLure, expiresMs = mh == true, exp or 0
-    end
+    if hasPole then hasLure, expiresMs = MainHandLure() end
     return hasPole, hasLure, expiresMs
 end
 

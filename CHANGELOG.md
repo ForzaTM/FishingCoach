@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Fix: the fishing pole's own bonus (e.g. +5 on the Strong Fishing Pole) is now counted in your effective skill when the game leaves it out (#1). This also corrects which spots count as fishable.
 
 ## 1.1.0 (2026-11-17)
 - Click a spot on the For me or Spots tab to open the world map on that zone with a red X at the spot. The X uses where you actually catch fish in that zone (remembered per zone); otherwise an approximate area for well-known spots. Right-click the X or `/fcoach clearmap` to remove it. Works with WoW: Forever's map (no Blizzard waypoint needed); in combat the X waits until you open the map.

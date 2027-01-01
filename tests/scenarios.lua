@@ -688,6 +688,71 @@ test("click a spot: world map opens on the zone with an X at the spot", function
     Mock.pos, Mock.mapID = nil, 1447
 end)
 
+test("pole bonus the game leaves out is added, never counted twice (GitHub issue #1)", function()
+    local saved = { Mock.skill, Mock.pole, Mock.lure, GetWeaponEnchantInfo }
+    local base, worn = {}, {} -- tooltip lines: the item itself / as equipped
+    local function lines(list)
+        local out = { lines = {} }
+        for _, t in ipairs(list) do out.lines[#out.lines + 1] = { leftText = t } end
+        return out
+    end
+    C_TooltipInfo = {
+        GetItemByID = function() return lines(base) end,
+        GetInventoryItem = function() return lines(worn) end,
+    }
+    local function bonus(pole, reported, own, lure)
+        Mock.pole, Mock.lure = pole, lure ~= nil
+        Mock.skill = { rank = 255, max = 300, mod = reported }
+        base = { "A Fishing Pole", "Requires Fishing (10)" }
+        if own then base[#base + 1] = ("Equip: Increased Fishing +%d."):format(own) end
+        worn = { unpack(base) }
+        if lure then worn[#worn + 1] = ("Fishing Lure (+%d Fishing Skill) (9 min)"):format(lure) end
+        return (select(3, ns.C.GetFishingSkill()))
+    end
+
+    -- The report: Strong Fishing Pole (+5), +75 lure, the game says 75.
+    eq(bonus(6365, 75, 5, 75), 80, "+5 pole added to the +75 lure")
+    eq(R.ForSkill(3).skill, 335, "effective skill 255 + 80")
+    ns.UI.Toggle("best"); ns.UI.Refresh()
+    local shown = false
+    for _, f in ipairs(Mock.frames) do
+        if f.header and f.cards and f.header.__text:find("335", 1, true) and f.header.__text:find("+80 from pole", 1, true) then shown = true end
+    end
+    check(shown, "For me tab shows 335 (+80 from pole, lure and gear)")
+
+    eq(bonus(6365, 0, 5), 5, "pole without a lure")
+    -- The game already includes the pole: nothing is added.
+    eq(bonus(6365, 80, 5, 75), 80, "+5 pole already in")
+    eq(bonus(6365, 5, 5), 5, "+5 pole already in, no lure")
+    eq(bonus(19022, 25, 25), 25, "+25 pole already in must not become 50")
+    eq(bonus(19022, 50, 25, 25), 50, "+25 pole and +25 lure already in")
+    eq(bonus(19970, 145, 35, 100), 145, "pole, lure and other gear already in")
+    -- Left out with the same-sized lure on.
+    eq(bonus(19022, 25, 25, 25), 50, "+25 pole left out next to a +25 lure")
+    eq(bonus(6256, 75, nil, 75), 75, "basic pole has no bonus")
+
+    -- No readable tooltip (other languages): pole from our data, lure by enchant ID.
+    C_TooltipInfo = nil
+    Mock.pole, Mock.skill = 6365, { rank = 255, max = 300, mod = 75 }
+    GetWeaponEnchantInfo = function() return true, 540000, 0, 265 end
+    eq((select(3, ns.C.GetFishingSkill())), 80, "fallback without tooltips")
+    Mock.skill.mod = 80
+    eq((select(3, ns.C.GetFishingSkill())), 80, "fallback: already in")
+
+    -- Not holding the pole: the game's number is left alone.
+    Mock.pole, Mock.skill.mod = nil, 0
+    eq((select(3, ns.C.GetFishingSkill())), 0, "no pole equipped")
+
+    -- The deprecated lure function is gone: its replacement is used.
+    GetWeaponEnchantInfo = nil
+    C_PaperDollInfo = { GetTemporaryEnchantmentInfo = function() return { remainingTimeMs = 540000 } end }
+    Mock.pole = 6365
+    local hasPole, hasLure, ms = ns.C.GetPoleState()
+    check(hasPole and hasLure and ms == 540000, "lure seen through C_PaperDollInfo")
+    C_PaperDollInfo = nil
+    Mock.skill, Mock.pole, Mock.lure, GetWeaponEnchantInfo = unpack(saved, 1, 4)
+end)
+
 test("HUD has a close button that hides it until shown again", function()
     FishingCoachDB.hud.shown, FishingCoachDB.hud.onlyWithPole = true, true
     Mock.pole = 6256
