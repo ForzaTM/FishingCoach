@@ -46,8 +46,10 @@ Commands: `/fcoach` or `/fishingcoach` with `show`, `session`, `spots`, `tips`,
 ## Blizzard policy
 Fishing Coach only reads information (loot window, prices from other addons, your
 skill and equipment) and displays it. It does not cast, loot, click, move, or
-automate anything, does not scan or post on the Auction House, and does not
-send data anywhere. It follows the UI Add-On Development Policy and is free.
+automate anything, and does not scan or post on the Auction House. The only thing
+it sends is its own version number, as an addon message to guild and group members
+who also use it, so players hear about updates (`Core/VersionCheck.lua`; can be
+switched off in Settings). It follows the UI Add-On Development Policy and is free.
 
 ## Testing without the game
 `tests/` runs the real addon files against a fake WoW API (`tests/wowmock.lua`)

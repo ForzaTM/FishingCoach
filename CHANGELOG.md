@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- New: Fishing Coach tells you when a newer version is out (chat line, window banner, minimap tooltip). It hears about it from guild and group members who have the newer version, and shares only its own version number with them. Switch it off with "Tell me about new versions" in Settings.
+- Fix: version numbers in the "updated" notice no longer show a double "v".
 
 ## 1.1.1 (2027-01-01)
 - Fix: the fishing pole's own bonus (e.g. +5 on the Strong Fishing Pole) is now counted in your effective skill when the game leaves it out (#1). This also corrects which spots count as fishable.

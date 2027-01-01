@@ -26,6 +26,7 @@ Core\Util.lua
 Core\Pricing.lua
 Core\Tracker.lua
 Core\Recommend.lua
+Core\VersionCheck.lua
 UI\Widgets.lua
 UI\MainFrame.lua
 UI\HUD.lua

@@ -38,7 +38,8 @@ time unit, ranks the most profitable fishing spots, and shows fishing tips.
 
 ## Hard rules (Blizzard policy + owner's requirements)
 - **Read and display only.** No casting, looting, clicking, key binding overrides,
-  secure action buttons, AH scanning/posting, chat/addon messages or network traffic.
+  secure action buttons, AH scanning/posting, chat messages or network traffic. Only
+  exception: the version number in `Core/VersionCheck.lua`.
   Automation violates the Terms of Use. This is the main safety argument; keep it.
 - UI Add-On Development Policy (2009): free, code not obfuscated, no harm to realm
   performance, no ads, no in-game donation requests, teen-rated content, follow
@@ -77,8 +78,12 @@ uiMapID) and `FishingCoachCharDB` (character: current session).
 Slash: `/fcoach` or `/fishingcoach` with `show|guide|session|best|spots|tips|settings|options|prices|hud|reset|minimap|version`.
 
 ## Key behaviours and why
-- **Update notices (no network):** owner chose NOT to use guild/group version messages
-  (keeps "sends nothing"). `ns.GetNotice()` in Init.lua: banner on top of the window when
+- **Version check** (`Core/VersionCheck.lua`, owner decided 2027-01-01, reversing the November
+  "sends nothing" choice): addon message `V:x.y.z` to GUILD and home PARTY/RAID, max one per
+  minute per channel, silent in instances/chat lockdown/dev/beta builds, default ON with a Settings
+  switch (`versionCheck`). Players on v1.1.1 or older don't have it. `tests/run.js` allows exactly
+  this one send call and no other.
+- **Update notices:** `ns.GetNotice()` in Init.lua: banner on top of the window when
   client interface > TESTED_INTERFACE (dismiss per interface: `dismissedInterface`) or when
   Fishing Coach's version changed since last login (`lastSeenVersion` / `updatedFrom`; never for "dev").
   Settings has a read-only copyable `GameVersion.UPDATE_URL`.
@@ -260,7 +265,7 @@ Start here when resuming. Generic WoW: Forever addon know-how (for new addons to
 ### Owner preferences
 - Ask clarifying questions when unsure; confirm before anything public (tags, releases,
   repo changes beyond what was asked). Never handle API keys.
-- Owner chose: no guild/group addon messages (Fishing Coach sends nothing), AH cut toggle
+- Owner chose: version check via guild/group messages (only the version number), AH cut toggle
   lives in Settings, name "Fishing Coach", allow 3rd-party distribution.
 
 ### Tooling gotcha for Claude sessions

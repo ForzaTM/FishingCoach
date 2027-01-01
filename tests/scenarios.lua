@@ -479,6 +479,116 @@ test("update notice banner: WoW patched, Fishing Coach updated, dismiss, copyabl
     eq(box:GetText(), ns.GameVersion.UPDATE_URL, "link cannot be edited")
 end)
 
+test("version check: shares only the version, tells about newer ones, resists abuse, can be off", function()
+    local VC = ns.VersionCheck
+    local saved = ns.version
+    local sent, inGuild, groupSize, raid, instance, lockdown = {}, true, 0, false, false, false
+    C_ChatInfo = {
+        RegisterAddonMessagePrefix = function(p) check(#p <= 16, "prefix fits") return true end,
+        SendAddonMessage = function(p, text, channel) sent[#sent + 1] = channel .. " " .. p .. " " .. text; return 0 end,
+        InChatMessagingLockdown = function() return lockdown end,
+    }
+    IsInGuild = function() return inGuild end
+    IsInGroup = function(c) eq(c, 1, "home group only"); return groupSize > 0 end
+    IsInRaid = function(c) eq(c, 1, "home raid only"); return raid end
+    GetNumGroupMembers = function() return groupSize end
+    IsInInstance = function() return instance end
+    local function hear(v, channel) Mock.Fire("CHAT_MSG_ADDON", "FishingCoach", "V:" .. v, channel or "GUILD", "Someone-Realm") end
+    local function printed(pat)
+        local n = 0
+        for _, l in ipairs(Mock.printed) do if l:find(pat) then n = n + 1 end end
+        return n
+    end
+
+    -- Comparing versions; release tags have a "v", dev copies and betas never take part.
+    eq(VC.Clean("v1.2.0"), "1.2.0"); eq(VC.Clean("dev"), "dev")
+    eq(VC.Compare("1.10.0", "1.9.9"), 1); eq(VC.Compare("v1.1.1", "1.1.1"), 0); eq(VC.Compare("1.1.0", "1.1.1"), -1)
+    eq(VC.Compare("dev", "1.1.1"), nil); eq(VC.Compare("1.2.0-beta1", "1.1.1"), nil)
+    ns.version = "dev"; Mock.Fire("PLAYER_LOGIN")
+    eq(#sent, 0, "a dev copy sends nothing")
+
+    -- Login: exactly one guild message with nothing but the version.
+    FishingCoachDB.lastSeenVersion = "v1.1.1" -- as stored by v1.1.1
+    ns.version = "1.1.1"; Mock.Advance(100); Mock.Fire("PLAYER_LOGIN")
+    eq(table.concat(sent, "|"), "GUILD FishingCoach V:1.1.1", "login message")
+    eq(FishingCoachDB.updatedFrom, nil, "v1.1.1 and 1.1.1 are the same version: no false 'updated' notice")
+
+    -- A guild member has a newer version: chat line, banner, minimap tooltip.
+    ns.UI.Toggle("session")
+    wipe(Mock.printed); sent = {}
+    hear("1.2.0"); hear("1.2.0")
+    eq(printed("1%.2%.0|r is available %(you have 1%.1%.1%)"), 1, "told once in chat")
+    local banner = FishingCoachMainFrame.banner
+    check(banner:IsShown() and banner.text.__text:find("1.2.0", 1, true), "banner: " .. banner.text.__text)
+    FishingCoach_OnAddonCompartmentEnter(nil, UIParent)
+    check(table.concat(GameTooltip.lines, "|"):find("Version 1.2.0 is available", 1, true), "minimap tooltip")
+    eq(#sent, 0, "no answer to a newer version")
+
+    -- Still told at the next login; closing the banner silences this version, not the next one.
+    wipe(Mock.printed); Mock.Fire("PLAYER_LOGIN")
+    eq(VC.Newer(), "1.2.0", "remembered over logins")
+    banner.close.__scripts.OnClick(banner.close, "LeftButton"); Mock.FlushTimers()
+    eq(VC.Newer(), nil, "dismissed"); ns.UI.Refresh(); check(not banner:IsShown(), "banner gone")
+    hear("1.2.0"); eq(VC.Newer(), nil, "stays dismissed")
+    hear("1.3.0"); eq(VC.Newer(), "1.3.0", "a later version is announced again")
+    hear("1.2.0"); eq(FishingCoachDB.newerVersion, "1.3.0", "an older newer-version doesn't replace it")
+
+    -- Nonsense and pranks are ignored.
+    for _, bad in ipairs({ "99.0.0", "1.4", "1.4.0 visit evil.example", "abc", "", "1.4.0.1", "-1.0.0", "1.999.0" }) do hear(bad) end
+    Mock.Fire("CHAT_MSG_ADDON", "OtherAddon", "V:1.9.0", "GUILD", "X")
+    Mock.Fire("CHAT_MSG_ADDON", "FishingCoach", "V:1.9.0", "WHISPER", "X")
+    eq(FishingCoachDB.newerVersion, "1.3.0", "nothing accepted")
+
+    -- Someone is behind: one answer, and never more than one message a minute.
+    sent = {}; Mock.Advance(100)
+    hear("1.0.1"); hear("1.1.0")
+    eq(table.concat(sent, "|"), "GUILD FishingCoach V:1.1.1", "one answer")
+    Mock.Advance(20)
+    Mock.loot = nil
+    for _, f in ipairs(Mock.frames) do -- without running timers, to look at the delay
+        if f.__events.CHAT_MSG_ADDON then f.__scripts.OnEvent(f, "CHAT_MSG_ADDON", "FishingCoach", "V:1.1.0", "GUILD", "X") end
+    end
+    check(Mock.lastDelay >= 42, "answer waits out the minute: " .. Mock.lastDelay)
+    hear("1.1.1") -- somebody with our version answers first
+    eq(#sent, 1, "then we stay quiet")
+
+    -- Group: on joining and when it grows, in the right channel; never in instances or lockdown.
+    sent = {}; Mock.Advance(100); groupSize = 2; Mock.Fire("GROUP_ROSTER_UPDATE")
+    Mock.Fire("GROUP_ROSTER_UPDATE")
+    eq(table.concat(sent, "|"), "PARTY FishingCoach V:1.1.1", "party told once")
+    sent = {}; raid, groupSize = true, 10; Mock.Fire("GROUP_ROSTER_UPDATE")
+    eq(table.concat(sent, "|"), "RAID FishingCoach V:1.1.1", "raid")
+    sent = {}; Mock.Advance(100); instance = true; groupSize = 12; Mock.Fire("GROUP_ROSTER_UPDATE"); hear("1.0.0", "RAID")
+    instance, lockdown = false, true; groupSize = 14; Mock.Fire("GROUP_ROSTER_UPDATE"); hear("1.0.0")
+    eq(#sent, 0, "silent in instances and lockdown")
+    lockdown, inGuild, raid, groupSize = false, false, false, 0
+    Mock.Advance(100); Mock.Fire("PLAYER_LOGIN")
+    eq(#sent, 0, "no guild, no group: nothing sent")
+
+    -- Switched off in Settings: nothing sent, nothing heard, no notice.
+    inGuild = true
+    local cb
+    for _, f in ipairs(Mock.frames) do
+        if f.__kind == "CheckButton" and f.label and f.label.__text == "Tell me about new versions" and inMainWindow(f) then cb = f end
+    end
+    check(cb and cb:GetChecked(), "switch on the Settings tab, on by default")
+    cb:SetChecked(false); cb.__scripts.OnClick(cb, "LeftButton"); Mock.FlushTimers()
+    Mock.Advance(100); Mock.Fire("PLAYER_LOGIN"); hear("1.4.0"); hear("1.0.0")
+    eq(#sent, 0, "off: nothing sent"); eq(FishingCoachDB.newerVersion, "1.3.0", "off: nothing heard"); eq(VC.Newer(), nil, "off: no notice")
+    cb:SetChecked(true); cb.__scripts.OnClick(cb, "LeftButton"); Mock.FlushTimers()
+    eq(#sent, 1, "on again")
+
+    -- After updating, the notice is gone and "updated" shows versions with a single v.
+    ns.version = "1.3.0"; Mock.Fire("PLAYER_LOGIN")
+    eq(FishingCoachDB.newerVersion, nil, "cleared after updating")
+    FishingCoachDB.updatedFrom = "v1.1.1"
+    check(ns.GetNotice().text:find("v1.1.1 -> v1.3.0", 1, true) and not ns.GetNotice().text:find("vv"), ns.GetNotice().text)
+
+    FishingCoachDB.updatedFrom, FishingCoachDB.lastSeenVersion = nil, nil
+    C_ChatInfo, IsInGuild, IsInGroup, IsInRaid, GetNumGroupMembers, IsInInstance = nil, nil, nil, nil, nil, nil
+    ns.version = saved
+end)
+
 test("Tips tab: gear you have (highlighted), on alts, missing now first, later last", function()
     local function advice()
         local t = {}

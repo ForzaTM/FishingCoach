@@ -32,6 +32,7 @@ const toc = fs.readFileSync("FishingCoach.toc", "utf8")
 
 // Policy guard: Fishing Coach only reads and displays. It must never send chat or
 // addon messages, cast, use items/actions, change key bindings or touch the AH.
+// One exception: Core/VersionCheck.lua may send the version number, in one place.
 {
   const forbidden = new RegExp("\\b(" + [
     "SendAddonMessage", "SendChatMessage", "C_ChatInfo\\.Send\\w*", "RegisterAddonMessagePrefix",
@@ -40,13 +41,20 @@ const toc = fs.readFileSync("FishingCoach.toc", "utf8")
     "C_AuctionHouse\\.(?:Post|Place|Start|Send)\\w*", "PlaceAuctionBid", "PostAuction",
   ].join("|") + ")\\b");
   const hits = [];
+  let versionSends = 0;
   for (const f of toc) {
     fs.readFileSync(f, "utf8").split(/\r?\n/).forEach((line, i) => {
-      const code = line.replace(/--.*$/, "");
+      let code = line.replace(/--.*$/, "");
+      if (f === "Core/VersionCheck.lua") {
+        code = code.replace(/C_ChatInfo\.RegisterAddonMessagePrefix/g, "");
+        if (code.includes("pcall(C_ChatInfo.SendAddonMessage, PREFIX, \"V:\" .. VC.Clean(ns.version), channel)")) versionSends++;
+        code = code.replace(/C_ChatInfo\.SendAddonMessage(?=\)|, PREFIX, "V:" \.\. VC\.Clean\(ns\.version\), channel\))/g, "");
+      }
       if (forbidden.test(code)) hits.push(`${f}:${i + 1}: ${line.trim()}`);
     });
   }
   console.log(`Policy check: ${hits.length} forbidden call(s) (messages, casting, bindings, AH actions)`);
+  if (versionSends !== 1) hits.push(`Core/VersionCheck.lua: expected exactly 1 version message, found ${versionSends}`);
   if (hits.length) {
     console.error(hits.join("\n"));
     process.exit(1);

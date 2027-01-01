@@ -638,6 +638,11 @@ local function BuildSettings(p)
         function() return not ns.db.minimap.hide end,
         function(v) ns.db.minimap.hide = not v; ns.Minimap.Update() end)
     mmC:SetPoint("TOPLEFT", 12, line(26))
+    local vcC = W.Check(p, "Tell me about new versions",
+        function() return ns.db.versionCheck end,
+        function(v) ns.VersionCheck.SetEnabled(v) end,
+        "Fishing Coach shares only its version number with guild and group members who use it too, so you hear about updates. Off: nothing is sent or received.")
+    vcC:SetPoint("TOPLEFT", mmC, "TOPLEFT", 270, 0)
 
     -- Updates: addons can't open links, so the URL sits in a box you can copy.
     local upL = W.Text(p, "GameFontNormalSmall", "Updates: CurseForge app, or")
@@ -695,7 +700,7 @@ local GUIDE = {
     { icon = ns.Icons.gear, title = "Commands",
       text = "/fcoach opens Fishing Coach. Also /fcoach best, spots, tips, prices, hud, options and guide (this page)." },
     { icon = ns.Icons.fishing, title = "Safe to use",
-      text = "Fishing Coach only reads and displays. It never casts, loots, clicks or sends messages: fishing stays manual, as Blizzard's rules require." },
+      text = "Fishing Coach only reads and displays. It never casts, loots or clicks: fishing stays manual, as Blizzard's rules require. It shares only its version number with your guild and group, so you hear about updates (switch it off in Settings)." },
 }
 
 local function BuildGuide(p)

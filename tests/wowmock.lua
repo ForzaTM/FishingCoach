@@ -227,7 +227,7 @@ StaticPopup_Show = function(which) Mock.popups[#Mock.popups + 1] = which end
 SlashCmdList = {}
 
 C_Timer = {
-    After = function(_, fn) Mock.timers[#Mock.timers + 1] = fn end,
+    After = function(delay, fn) Mock.timers[#Mock.timers + 1] = fn; Mock.lastDelay = delay end,
     NewTicker = function() return { Cancel = noop } end,
 }
 function Mock.FlushTimers()

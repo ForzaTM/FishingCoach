@@ -91,6 +91,10 @@ local function Build()
     check("Show minimap button",
         function() return not ns.db.minimap.hide end,
         function(v) ns.db.minimap.hide = not v; ns.Minimap.Update() end)
+    check("Tell me about new versions",
+        function() return ns.db.versionCheck end,
+        function(v) ns.VersionCheck.SetEnabled(v) end,
+        "Fishing Coach shares only its version number with guild and group members who use it too, so you hear about updates. Off: nothing is sent or received.")
 
     local more = W.Text(panel, "GameFontDisableSmall",
         "More settings (TSM price source, manual item prices, learning) are on the Settings tab of the Fishing Coach window.  Commands: /fcoach")

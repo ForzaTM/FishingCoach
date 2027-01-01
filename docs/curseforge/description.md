@@ -41,7 +41,7 @@ gives you fishing tips that fit the moment. Made for **World of Warcraft: Foreve
 - Compact HUD you can drag anywhere, with a close button. It shows only while a fishing pole is equipped (optional).
 - Minimap button and Addon Compartment entry.
 - Every icon and item name comes straight from the game client, in your language.
-- Tells you when WoW: Forever was patched so you know to grab a Fishing Coach update (and what changed after updating).
+- **Tells you when a new version is out**, as soon as someone in your guild or group has it. Also when WoW: Forever was patched, so you know an update is likely.
 
 ### Easy to start
 - A short **How to use** guide opens the first time you launch Fishing Coach (and any time with `/fcoach guide`).
@@ -59,8 +59,10 @@ gives you fishing tips that fit the moment. Made for **World of Warcraft: Foreve
 ## What Fishing Coach does not do
 Fishing Coach **only reads and displays** information: your fishing loot, your skill
 and gear, and prices from other addons. It does **not** cast, loot, click, rebind
-keys, scan or post on the Auction House, send chat or addon messages, or connect
-anywhere. Fishing stays 100% manual, as Blizzard's rules require. Fishing Coach is
+keys, scan or post on the Auction House, write in chat, or go online. The only
+thing it shares is its own version number, invisibly, with guild and group members
+who also use Fishing Coach, so you hear about updates. You can switch that off in
+Settings. Fishing stays 100% manual, as Blizzard's rules require. Fishing Coach is
 free and its code is open on GitHub.
 
 ## Good to know

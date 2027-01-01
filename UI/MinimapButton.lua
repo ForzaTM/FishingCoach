@@ -23,6 +23,8 @@ local function ShowTooltip(owner)
         GameTooltip:AddDoubleLine("Best spot", best.zone, 1, 0.82, 0, 1, 1, 1)
     end
     GameTooltip:AddLine(" ")
+    local newer = ns.VersionCheck.Newer()
+    if newer then GameTooltip:AddLine("Version " .. newer .. " is available", 0.2, 1, 0.2) end
     GameTooltip:AddLine("Left-click: open  ·  Right-click: toggle HUD", 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end

@@ -5,6 +5,7 @@ local U = ns.Util
 local GetMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 ns.version = GetMeta and GetMeta(ADDON, "Version") or "dev"
 if ns.version == "@project-version@" then ns.version = "dev" end
+ns.version = ns.VersionCheck.Clean(ns.version) -- the packager stamps "v1.1.0"
 
 local DB_DEFAULTS = {
     schema = 1,
@@ -21,6 +22,7 @@ local DB_DEFAULTS = {
     warnedInterface = 0,
     dismissedInterface = 0,
     seenGuide = false,
+    versionCheck = true, -- share version numbers with guild/group (Core/VersionCheck.lua)
     inventory = {},   -- [Name-Realm] = { items = { [itemID] = count }, time }
     hud ={ shown = true, onlyWithPole = true, locked = false },
     main = {},
@@ -71,14 +73,14 @@ end
 local function TrackAddonVersion()
     local v = ns.version
     if not v or v == "dev" then return end
-    local last = ns.db.lastSeenVersion
+    local last = ns.VersionCheck.Clean(ns.db.lastSeenVersion)
     if last and last ~= v then ns.db.updatedFrom = last end
     ns.db.lastSeenVersion = v
 end
 
 ----------------------------------------------------------------------
--- Update notices for the window banner. Fishing Coach never goes online or
--- sends messages, so it only reports what it can detect by itself:
+-- Update notices for the window banner (addons can't go online):
+--   "newer":     someone in your guild/group has a newer Fishing Coach
 --   "interface": WoW: Forever was patched after this Fishing Coach was made
 --                (a Fishing Coach update is then likely: CurseForge / GitHub)
 --   "updated":   Fishing Coach itself was updated since the last login
@@ -92,9 +94,14 @@ function ns.GetNotice()
             .. "so an update is probably out: check the CurseForge app or the Updates link in Settings.")
             :format(iface, ns.version, gv.TESTED_INTERFACE) }
     end
+    local newer = ns.VersionCheck.Newer()
+    if newer then
+        return { key = "newer", text = ("Version |cff33ff33%s|r is available (you have %s). Update it in the CurseForge app, or use the Updates link in Settings.")
+            :format(newer, ns.version) }
+    end
     if ns.db.updatedFrom then
         return { key = "updated", text = ("Fishing Coach was updated: v%s -> v%s. What's new: see the changelog on CurseForge or GitHub.")
-            :format(ns.db.updatedFrom, ns.version) }
+            :format(ns.VersionCheck.Clean(ns.db.updatedFrom), ns.version) }
     end
 end
 
@@ -102,6 +109,8 @@ function ns.DismissNotice(key)
     if key == "interface" then
         local _, _, _, iface = GetBuildInfo()
         ns.db.dismissedInterface = iface or 0
+    elseif key == "newer" then
+        ns.VersionCheck.Dismiss()
     elseif key == "updated" then
         ns.db.updatedFrom = nil
     end
@@ -142,6 +151,7 @@ events:SetScript("OnEvent", function(_, event, arg1)
         ns.HUD.UpdateVisibility()
         VersionNotices()
         TrackAddonVersion()
+        ns.VersionCheck.Start()
         ns.Recommend.SnapshotInventory()
         -- First launch: open the How to use tab once, after the login screen settles.
         if not ns.db.seenGuide then
